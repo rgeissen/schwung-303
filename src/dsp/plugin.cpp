@@ -320,6 +320,18 @@ static int v2_get_param(void *instance, const char *key, char *buf, int buf_len)
         return n;
     }
 
+    // Modulation, live: where the sound has the cutoff now (the filter
+    // envelope and accent on the knob), in the cutoff knob's units: the
+    // filter's instantaneous cutoff in Hz (after its 200 Hz floor) through
+    // the inverse of apply_cutoff's law 314 * (2394/314)^n, clamped to 0..1;
+    // {} once the amp envelope has ended
+    if (!std::strcmp(key, "live_mod")) {
+        if (p->engine.ampEnv.endIsReached()) return std::snprintf(buf, buf_len, "{}");
+        double n = std::log(p->engine.filter.getCutoff() / 314.0) / std::log(2394.0 / 314.0);
+        if (n < 0.0) n = 0.0;
+        if (n > 1.0) n = 1.0;
+        return std::snprintf(buf, buf_len, "{\"cutoff\":%.4f}", n);
+    }
     if (!std::strcmp(key, "cutoff"))     return emit(p->n_cutoff);
     if (!std::strcmp(key, "resonance"))  return emit(p->n_resonance);
     if (!std::strcmp(key, "env_mod"))    return emit(p->n_env_mod);
